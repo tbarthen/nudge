@@ -7,6 +7,7 @@ import json
 import os
 
 popup_visible = False  # shared with tray.py
+hide_count = 0  # bumped on every hide; tray.py restarts its countdown when it changes
 _popup_lock = threading.Lock()
 _root = None
 _initialized = threading.Event()
@@ -417,9 +418,10 @@ def _resize_to_fit(num_items):
 
 def _hide_popup():
     """Hide the popup window and stop auto-refresh."""
-    global popup_visible, _auto_refresh_id
+    global popup_visible, hide_count, _auto_refresh_id
     with _popup_lock:
         popup_visible = False
+        hide_count += 1
     if _root:
         if _auto_refresh_id is not None:
             _root.after_cancel(_auto_refresh_id)

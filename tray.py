@@ -105,15 +105,21 @@ def _create_image():
 
 
 def _timer_loop(stop_event):
-    """Timer thread that fires popups at the configured interval."""
+    """Timer thread that fires a popup one interval after the last one was closed."""
     while not stop_event.is_set():
         interval_min = _get_interval()
-        port = _get_port()
+        seen_hides = popup.hide_count
 
+        # Count from when the popup was last closed, not from when it last
+        # fired. Otherwise a popup left open past the next tick is followed by
+        # another one moments after it is dismissed.
         slept = 0
         while slept < interval_min * 60 and not stop_event.is_set():
             time.sleep(5)
             slept += 5
+            if popup.popup_visible or popup.hide_count != seen_hides:
+                seen_hides = popup.hide_count
+                slept = 0
 
         if stop_event.is_set():
             break
@@ -126,10 +132,12 @@ def _timer_loop(stop_event):
             if stop_event.is_set():
                 break
 
+        if popup.popup_visible or popup.hide_count != seen_hides:
+            continue
+
         port = _get_port()
         if _has_active_reminders(port):
-            if not popup.popup_visible:
-                popup.show_popup(port)
+            popup.show_popup(port)
 
 
 def _pair_phone(port):
